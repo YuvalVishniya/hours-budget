@@ -1,0 +1,988 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>תקציב שעות לפי סניף</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=Rubik:wght@500;700&display=swap">
+<style>
+/* Layout: sticky role switch on top; below it one of two scoped pages (hosting/dispatch, management) */
+:root { --bg: #f5f6f8; --surface: #ffffff; --fg: #1c2330; --muted: #5c6575; --line: #dce0e7; --accent: #2f6fd0; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #11151c; --surface: #19202a; --fg: #e8ecf2; --muted: #9aa3b2; --line: #2c3441; --accent: #6b9ef0; color-scheme: dark } }
+:root[data-theme="dark"] { --bg: #11151c; --surface: #19202a; --fg: #e8ecf2; --muted: #9aa3b2; --line: #2c3441; --accent: #6b9ef0; color-scheme: dark }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: "Heebo", "Segoe UI", Arial, sans-serif; }
+.roles { position: sticky; top: 0; z-index: 5; direction: rtl; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+.roles .in { max-width: 1000px; margin: 0 auto; padding: 10px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px)); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+.roles .lab { font-size: 14px; color: var(--muted); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; padding: 3px; background: var(--surface); gap: 3px; }
+.seg button { font: inherit; font-size: 15px; font-weight: 500; border: 0; border-radius: 7px; padding: 7px 16px; background: transparent; color: var(--fg); cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.rolepage[hidden] { display: none; }
+body:not(.in) .roles, body:not(.in) .rolepage { display: none !important; }
+body.in #gate { display: none; }
+#gate { direction: rtl; min-height: 100vh; display: grid; place-items: center; padding: 16px; box-sizing: border-box; }
+#gate form { width: min(360px, 100%); background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 28px 24px; box-sizing: border-box; }
+#gate h1 { font-family: "Rubik", "Heebo", sans-serif; font-size: 22px; margin: 0 0 6px; }
+#gate p { margin: 0 0 18px; color: var(--muted); font-size: 15px; }
+#gate label { display: block; font-size: 14px; color: var(--muted); margin-bottom: 6px; }
+#gate input { font: inherit; font-size: 16px; width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); }
+#gate button { font: inherit; font-size: 16px; font-weight: 500; width: 100%; margin-top: 14px; padding: 10px; border: 0; border-radius: 8px; background: var(--fg); color: var(--bg); cursor: pointer; }
+#gate button:disabled { opacity: .6; cursor: wait; }
+#gate .err { color: #c0392b; min-height: 1.4em; margin: 10px 0 0; font-size: 14px; }
+.roles .out { margin-inline-start: auto; font: inherit; font-size: 14px; border: 1px solid var(--line); border-radius: 8px; padding: 5px 12px; background: var(--surface); color: var(--muted); cursor: pointer; }
+</style>
+<style>
+#r-host {
+  --bg: #f5f6f8; --surface: #ffffff; --fg: #1c2330; --muted: #5c6575; --line: #dce0e7;
+  --seat: #2f6fd0; --seat-soft: #c9dbf5; --deliv: #d9822b; --deliv-soft: #f6dcc0;
+  --staff: #1c2330; --ok: #1f8a5b; --ok-soft: #d7f0e3; --none: #e9ecf1; --ref: #6b7280; --down: #1f8a5b; --up: #b4531b;
+  --font-body: "Heebo", "Segoe UI", Arial, sans-serif; --font-display: "Rubik", "Heebo", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+:root:not([data-theme="light"]) #r-host {
+  --bg: #11151c; --surface: #19202a; --fg: #e8ecf2; --muted: #9aa3b2; --line: #2c3441;
+  --seat: #6b9ef0; --seat-soft: #2a3f63; --deliv: #ec9a4c; --deliv-soft: #5a3a1c;
+  --staff: #e8ecf2; --ok: #4cc08a; --ok-soft: #1d3d2f; --none: #262d38; --ref: #9aa3b2; --down: #4cc08a; --up: #e08a52; color-scheme: dark }
+}
+:root[data-theme="dark"] #r-host {
+  --bg: #11151c; --surface: #19202a; --fg: #e8ecf2; --muted: #9aa3b2; --line: #2c3441;
+  --seat: #6b9ef0; --seat-soft: #2a3f63; --deliv: #ec9a4c; --deliv-soft: #5a3a1c;
+  --staff: #e8ecf2; --ok: #4cc08a; --ok-soft: #1d3d2f; --none: #262d38; --ref: #9aa3b2; --down: #4cc08a; --up: #e08a52; color-scheme: dark }
+#r-host { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.55; }
+#r-host .wrap { direction: rtl; max-width: 1000px; margin: 0 auto; padding-block: 24px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 18px; }
+#r-host h1 { font-family: var(--font-display); font-size: 28px; margin: 0; text-wrap: balance; }
+#r-host h2 { font-family: var(--font-display); font-size: 19px; margin: 0 0 4px; text-wrap: balance; }
+#r-host h3 { font-size: 15px; margin: 0 0 4px; }
+#r-host .sub { color: var(--muted); margin: 2px 0 0; }
+#r-host section.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; min-width: 0; }
+#r-host .seat { color: var(--seat); font-weight: 700; }
+#r-host .deliv { color: var(--deliv); font-weight: 700; }
+#r-host .sw { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-left: 5px; vertical-align: -1px; }
+#r-host .gloss { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
+#r-host .gloss > div { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--bg); min-width: 0; }
+#r-host .gloss p { margin: 0; font-size: 14px; }
+#r-host .who { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 12px; }
+#r-host .who > div { border-radius: 10px; padding: 10px 12px; border: 1px solid var(--line); min-width: 0; }
+#r-host .who b.big { font-family: var(--font-display); font-size: 16px; display: block; }
+#r-host .who .br { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+#r-host .who .br span { background: var(--bg); border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; font-size: 13px; }
+#r-host .scroll { overflow-x: auto; }
+#r-host table { border-collapse: collapse; width: 100%; font-size: 14px; }
+#r-host th, #r-host td { border-bottom: 1px solid var(--line); padding: 7px 8px; text-align: center; vertical-align: middle; font-variant-numeric: tabular-nums; }
+#r-host th { font-weight: 500; color: var(--muted); font-size: 13px; }
+#r-host td.name { text-align: right; font-weight: 700; }
+#r-host tr.pick { cursor: pointer; }
+#r-host tr.pick:hover td { background: var(--bg); }
+#r-host tr.sel td { background: color-mix(in srgb, var(--seat) 10%, transparent); }
+#r-host .tag { font-size: 12px; border-radius: 999px; padding: 2px 9px; border: 1px solid var(--line); white-space: nowrap; }
+#r-host .down { color: var(--down); }
+#r-host .up { color: var(--up); }
+#r-host .num { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+#r-host .picker { display: flex; flex-wrap: wrap; gap: 8px; }
+#r-host .picker button { font: inherit; font-weight: 500; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; }
+#r-host .picker button[aria-pressed="true"] { background: var(--fg); border-color: var(--fg); color: var(--bg); }
+#r-host button:focus-visible, #r-host tr.pick:focus-visible { outline: 2px solid var(--seat); outline-offset: 2px; }
+#r-host .branchhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+#r-host .branchhead h2 { font-size: 24px; margin: 0; }
+#r-host .kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+#r-host .kpi { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+#r-host .kpi .k { color: var(--muted); font-size: 13px; }
+#r-host .kpi .v { font-family: var(--font-display); font-size: 26px; font-variant-numeric: tabular-nums; line-height: 1.2; }
+#r-host .kpi .v small { font-size: 12px; color: var(--muted); font-family: var(--font-body); font-weight: 400; }
+#r-host .kpi.s { border-color: var(--seat); }
+#r-host .kpi.s .v { color: var(--seat); }
+#r-host .kpi.t { border-color: var(--deliv); }
+#r-host .kpi.t .v { color: var(--deliv); }
+#r-host .explain { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--bg); max-width: 80ch; }
+#r-host svg { display: block; width: 100%; min-width: 640px; height: auto; direction: ltr; }
+#r-host svg text { font-family: var(--font-body); }
+#r-host td.on { background: var(--ok-soft); }
+#r-host td.off { color: var(--muted); }
+#r-host .days { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+#r-host .days button { font: inherit; font-size: 14px; padding: 4px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
+#r-host .days button[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+#r-host .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--muted); margin-top: 8px; }
+#r-host footer { color: var(--muted); font-size: 13px; }
+#r-host .bottom { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: baseline; padding: 12px 14px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
+#r-host .bottom .big { font-family: var(--font-display); font-size: 22px; font-variant-numeric: tabular-nums; }
+#r-host .bottom .lbl { color: var(--muted); font-size: 13px; display: block; }
+#r-host .short { margin: 12px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+#r-host .short li { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+#r-host .short .role { font-weight: 700; min-width: 9em; }
+#r-host .pill { font-size: 13px; border-radius: 999px; padding: 1px 10px; white-space: nowrap; }
+#r-host .pill.y { background: var(--ok-soft); color: var(--ok); font-weight: 700; }
+#r-host .pill.n { background: var(--none); color: var(--muted); }
+#r-host .howto { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 8px 0 4px; font-size: 14px; }
+#r-host .howto span { display: inline-flex; align-items: center; gap: 6px; }
+@media (max-width: 760px) {
+#r-host .gloss { grid-template-columns: 1fr; }
+#r-host .who { grid-template-columns: 1fr; }
+#r-host .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#r-host h1 { font-size: 23px; }
+}
+#r-mgr {
+  --bg: #f5f6f8; --surface: #ffffff; --fg: #1c2330; --muted: #5c6575; --line: #dce0e7;
+  --orders: #2f6fd0; --seat: #2f6fd0; --deliv: #d9822b; --staff: #8a94a6; --mgr: #1c2330; --today: #c2410c;
+  --ok: #1f8a5b; --ok-soft: #d7f0e3; --two: #6d28d9; --two-soft: #ede4fb; --none: #e9ecf1; --ref: #6b7280; --down: #1f8a5b; --up: #b4531b;
+  --font-body: "Heebo", "Segoe UI", Arial, sans-serif; --font-display: "Rubik", "Heebo", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+:root:not([data-theme="light"]) #r-mgr {
+  --bg: #11151c; --surface: #19202a; --fg: #e8ecf2; --muted: #9aa3b2; --line: #2c3441;
+  --orders: #6b9ef0; --seat: #6b9ef0; --deliv: #ec9a4c; --staff: #77819a; --mgr: #e8ecf2; --today: #f08a52;
+  --ok: #4cc08a; --ok-soft: #1d3d2f; --two: #b48cf5; --two-soft: #33264d; --none: #262d38; --ref: #9aa3b2; --down: #4cc08a; --up: #e08a52; color-scheme: dark }
+}
+:root[data-theme="dark"] #r-mgr {
+  --bg: #11151c; --surface: #19202a; --fg: #e8ecf2; --muted: #9aa3b2; --line: #2c3441;
+  --orders: #6b9ef0; --seat: #6b9ef0; --deliv: #ec9a4c; --staff: #77819a; --mgr: #e8ecf2; --today: #f08a52;
+  --ok: #4cc08a; --ok-soft: #1d3d2f; --two: #b48cf5; --two-soft: #33264d; --none: #262d38; --ref: #9aa3b2; --down: #4cc08a; --up: #e08a52; color-scheme: dark }
+#r-mgr { background: var(--bg); color: var(--fg); font-family: var(--font-body); font-size: 15px; line-height: 1.55; }
+#r-mgr .wrap { direction: rtl; max-width: 1000px; margin: 0 auto; padding-block: 24px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; gap: 18px; }
+#r-mgr h1 { font-family: var(--font-display); font-size: 28px; margin: 0; text-wrap: balance; }
+#r-mgr h2 { font-family: var(--font-display); font-size: 19px; margin: 0 0 4px; text-wrap: balance; }
+#r-mgr h3 { font-size: 15px; margin: 0 0 4px; }
+#r-mgr .sub { color: var(--muted); margin: 2px 0 0; }
+#r-mgr section.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; min-width: 0; }
+#r-mgr .sw { display: inline-block; width: 11px; height: 11px; border-radius: 2px; margin-left: 5px; vertical-align: -1px; }
+#r-mgr .bottom { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: baseline; padding: 12px 14px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); }
+#r-mgr .bottom .big { font-family: var(--font-display); font-size: 22px; font-variant-numeric: tabular-nums; }
+#r-mgr .lbl { color: var(--muted); font-size: 13px; display: block; }
+#r-mgr .gloss { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 10px; }
+#r-mgr .gloss > div { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; background: var(--bg); min-width: 0; }
+#r-mgr .gloss p { margin: 0; font-size: 14px; }
+#r-mgr .picker { display: flex; flex-wrap: wrap; gap: 8px; }
+#r-mgr .picker button { font: inherit; font-weight: 500; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); cursor: pointer; }
+#r-mgr .picker button[aria-pressed="true"] { background: var(--fg); border-color: var(--fg); color: var(--bg); }
+#r-mgr button:focus-visible, #r-mgr input:focus-visible, #r-mgr tr.pick:focus-visible { outline: 2px solid var(--orders); outline-offset: 2px; }
+#r-mgr .branchhead h2 { font-size: 24px; margin: 0; }
+#r-mgr .inputs { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 12px; padding: 12px; border: 1px dashed var(--ref); border-radius: 10px; }
+#r-mgr .inputs label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 500; }
+#r-mgr .inputs input { font: inherit; font-size: 18px; width: 7em; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font-variant-numeric: tabular-nums; }
+#r-mgr .inputs small { color: var(--muted); font-weight: 400; }
+#r-mgr .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+#r-mgr .kpi { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; min-width: 0; }
+#r-mgr .kpi .k { color: var(--muted); font-size: 13px; }
+#r-mgr .kpi .v { font-family: var(--font-display); font-size: 26px; font-variant-numeric: tabular-nums; line-height: 1.2; }
+#r-mgr .kpi .v small { font-size: 12px; color: var(--muted); font-family: var(--font-body); font-weight: 400; }
+#r-mgr .calc { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--bg); font-size: 14px; }
+#r-mgr .calc b { font-variant-numeric: tabular-nums; }
+#r-mgr .short { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+#r-mgr .short li { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+#r-mgr .short .role { font-weight: 700; min-width: 5em; }
+#r-mgr .pill { font-size: 13px; border-radius: 999px; padding: 1px 10px; white-space: nowrap; }
+#r-mgr .pill.one { background: var(--ok-soft); color: var(--ok); font-weight: 700; }
+#r-mgr .pill.two { background: var(--two-soft); color: var(--two); font-weight: 700; }
+#r-mgr .howto { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 8px 0 4px; font-size: 14px; }
+#r-mgr .howto span { display: inline-flex; align-items: center; gap: 6px; }
+#r-mgr .scroll { overflow-x: auto; }
+#r-mgr svg { display: block; width: 100%; min-width: 640px; height: auto; direction: ltr; }
+#r-mgr svg text { font-family: var(--font-body); }
+#r-mgr .days { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; }
+#r-mgr .days button { font: inherit; font-size: 14px; padding: 4px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
+#r-mgr .days button[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+#r-mgr .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--muted); margin-top: 8px; }
+#r-mgr table { border-collapse: collapse; width: 100%; font-size: 14px; }
+#r-mgr th, #r-mgr td { border-bottom: 1px solid var(--line); padding: 7px 8px; text-align: center; font-variant-numeric: tabular-nums; }
+#r-mgr th { font-weight: 500; color: var(--muted); font-size: 13px; }
+#r-mgr td.name { text-align: right; font-weight: 700; }
+#r-mgr tr.pick { cursor: pointer; }
+#r-mgr tr.pick:hover td { background: var(--bg); }
+#r-mgr tr.sel td { background: color-mix(in srgb, var(--orders) 10%, transparent); }
+#r-mgr .down { color: var(--down); }
+#r-mgr .up { color: var(--up); }
+#r-mgr .num { direction: ltr; unicode-bidi: isolate; display: inline-block; }
+#r-mgr footer { color: var(--muted); font-size: 13px; }
+#r-mgr .grp { flex: 1 1 260px; min-width: 0; }
+#r-mgr .grp h3 { margin: 0 0 8px; }
+#r-mgr .grp .row { display: flex; flex-wrap: wrap; gap: 12px 18px; }
+#r-mgr table.hours td, #r-mgr table.hours th { padding: 5px 6px; }
+#r-mgr table.hours input { font: inherit; font-size: 15px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); font-variant-numeric: tabular-nums; }
+#r-mgr table.hours td.dim { color: var(--muted); font-size: 13px; }
+#r-mgr .netset { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 12px; }
+#r-mgr .netset label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 500; }
+#r-mgr .netset input { font: inherit; font-size: 18px; width: 6em; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); }
+#r-mgr .netset small { color: var(--muted); font-weight: 400; }
+#r-mgr .tools button.savebtn { background: var(--ok); border-color: var(--ok); color: #fff; font-weight: 700; }
+#r-mgr .savemsg { font-size: 13px; color: var(--ok); }
+#r-mgr .savemsg.bad { color: var(--up); font-weight: 700; }
+#r-mgr .pill.warn { background: color-mix(in srgb, var(--up) 15%, transparent); color: var(--up); font-weight: 700; }
+#r-mgr .tools { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+#r-mgr .tools button { font: inherit; font-size: 14px; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); cursor: pointer; }
+#r-mgr .tools textarea { width: 100%; min-height: 90px; font: 12px/1.4 ui-monospace, Consolas, monospace; direction: ltr; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); padding: 8px; box-sizing: border-box; }
+@media (max-width: 760px) {
+#r-mgr .gloss { grid-template-columns: 1fr; }
+#r-mgr .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+#r-mgr h1 { font-size: 23px; }
+}
+</style>
+
+<div id="gate"><form id="gateForm" autocomplete="on">
+  <h1>תקציב שעות לפי סניף</h1>
+  <p>הדף מוגן בסיסמה.</p>
+  <label for="gatePw">סיסמה</label>
+  <input id="gatePw" type="password" autocomplete="current-password" required>
+  <button type="submit" id="gateBtn">כניסה</button>
+  <p class="err" id="gateErr" role="alert"></p>
+</form></div>
+
+<div class="roles"><div class="in">
+  <span class="lab">תפקיד:</span>
+  <div class="seg" role="group" aria-label="בחירת תפקיד">
+    <button type="button" data-role="host" aria-pressed="true">מארחות ומשלחים</button>
+    <button type="button" data-role="mgr" aria-pressed="false">מנהלי משמרת ומנהל סניף</button>
+  </div>
+  <button type="button" class="out" id="logoutBtn">יציאה</button>
+</div></div>
+
+<div class="rolepage" id="r-host">
+<div class="wrap">
+  <header>
+    <h1>תקציב אירוח ושילוח</h1>
+    <p class="sub">שיבוץ מוצע לכל סניף לפי כמות ההזמנות · נתוני Power BI, אוגוסט–אוקטובר 2026, ללא חגים</p>
+    <div class="bottom" id="bottom"></div>
+  </header>
+
+  <section class="card">
+    <h2>איך לקרוא את הדף</h2>
+    <div class="gloss">
+      <div><h3><span class="sw" style="background:var(--seat)"></span>מארחת</h3><p>מקבלת אורחים בכניסה, מושיבה <span class="seat">שולחנות</span> ומנהלת המתנה. העומס שלה = הזמנות בישיבה.</p></div>
+      <div><h3><span class="sw" style="background:var(--deliv)"></span>משלח</h3><p>מוציא <span class="deliv">משלוחים</span> לשליחים והזמנות <span class="deliv">TA</span> (איסוף עצמי) ללקוחות: בודק, אורז, מוסר. העומס שלו = משלוחים + TA.</p></div>
+      <div><h3>שעת שיא וסף</h3><p>לכל משמרת לוקחים את <b>השעה העמוסה ביותר</b> (ממוצע). אם הכמות בה עוברת את <b>הסף</b> – יש עמדה. אם לא – המלצרים ומנהל המשמרת מכסים.</p></div>
+    </div>
+    <div class="who" id="who"></div>
+  </section>
+
+  <nav class="picker" id="picker" aria-label="בחירת סניף"></nav>
+
+  <section class="card" id="branch"></section>
+
+  <section class="card">
+    <h2>כל משמרת מול הסף</h2>
+    <p class="sub" id="decSub"></p>
+    <div class="howto"><span><span class="pill y">1</span> עמודה מעל הקו המקווקו = יש עמדה</span><span><span class="pill n">–</span> מתחת לקו = אין עמדה (המלצרים ומנהל המשמרת מכסים)</span></div>
+    <div class="scroll" id="decision"></div>
+    <div class="legend"><span><span class="sw" style="background:var(--seat)"></span>שולחנות (ישיבה)</span><span><span class="sw" style="background:var(--deliv)"></span>משלוחים + TA</span><span>– – קו הסף</span><span><span class="sw" style="background:var(--ok)"></span>מתחת לעמודה: כמה עמדות בהצעה</span></div>
+  </section>
+
+  <section class="card">
+    <h2>השיבוץ המוצע</h2>
+    <p class="sub">בסוגריים: שעות במשמרת. ״—״ = אין עמדה.</p>
+    <div class="scroll" id="sched"></div>
+  </section>
+
+  <section class="card">
+    <h2>הזמנות לפי חצי שעה מול העמדות</h2>
+    <p class="sub" id="halfSub"></p>
+    <div class="days" id="days" role="group" aria-label="בחירת יום"></div>
+    <div class="scroll" id="half"></div>
+    <div class="legend" id="halfLegend"></div>
+  </section>
+
+  <section class="card">
+    <h2>סיכום – כל הרשת</h2>
+    <p class="sub">שעות אירוח ושילוח בשבוע, היום מול ההצעה. לחיצה על שורה פותחת את הסניף.</p>
+    <div class="scroll" id="network"></div>
+  </section>
+
+  <footer>מקור: Power BI ״מסך יומי למנהל״ – הזמנות (ללא הזמנות עובדים) ומשמרות, אוגוסט–אוקטובר 2026, ללא ימי חג. ״היום בפועל״ = שעות מחלקת המארחות לפי המשמרות. כפר סבא מופיע ב-BI כ״השרון״.</footer>
+</div>
+</div>
+<div class="rolepage" id="r-mgr" hidden>
+<div class="wrap">
+  <header>
+    <h1>תקציב שעות ניהול</h1>
+    <p class="sub">מנהלי משמרת ומנהל סניף לכל סניף · לפי שעות הפעילות · נתוני Power BI, אוגוסט–אוקטובר 2026, ללא חגים</p>
+    <div class="bottom" id="bottom"></div>
+  </header>
+
+  <section class="card">
+    <h2>איך לקרוא את הדף</h2>
+    <div class="gloss">
+      <div><h3>מנהלי משמרת: כל שעות הפעילות</h3><p>מנהל משמרת מגיע <b><span id="gBefore"></span> דקות לפני הפתיחה</b> ונשאר אחרי הסגירה (<b>שעה</b>; ביהוד ובכפר סבא <b>45 דקות</b>). שני מנהלי משמרת ביום, <b>מאוזנים</b>: היום מתחלק שווה בין משמרת הבוקר לערב, עם <b><span id="gOv"></span> דקות חפיפה</b> ביניהן, ו<b>עד 8 שעות</b> למשמרת. יום שבו משמרת יוצאת ארוכה מ-8 שעות מסומן בטבלה. שעות הפתיחה והסגירה מוזנות לכל יום בכל סניף.</p></div>
+      <div><h3><span class="sw" style="background:var(--two)"></span>מנהל נוסף לפי העומס</h3><p>מעל המינימום: מנהל נוסף ל-<b>5 שעות</b> בשעות השיא (12:30–17:30 בבוקר או 18:30–23:30 בערב) כשהמשמרת עמוסה: <b><span id="tOrd"></span> הזמנות ומעלה</b> בשעת השיא, או <b><span id="tStaff"></span> עובדים ומעלה</b> במשמרת בו-זמנית. נקבע לפי הנתונים, לא לפי בחירה.</p></div>
+      <div><h3>ניקיון</h3><p>תוספת שבועית קבועה למנהלי המשמרת למשימות ניקיון. ברירת מחדל: <b>שעתיים בשבוע</b> לכל סניף.</p></div>
+      <div><h3>מנהל סניף: בנפרד</h3><p>שעות <b>בתוך הסידור</b> (משמרות שהוא מנהל במקום מנהל משמרת) ושעות <b>מחוץ לסידור</b> (הזמנות, סידורים, גיוס, פגישות). השעות שלו בתוך הסידור יורדות משעות מנהלי המשמרת.</p></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>הגדרות לכל הרשת</h2>
+    <p class="sub">משנים כאן, וכל הסניפים מתעדכנים. הגדרות של סניף מסוים (שעות פתיחה וסגירה, ניקיון, מנהל סניף) נמצאות בתוך הסניף למטה.</p>
+    <div class="netset" id="netset"></div>
+    <div class="tools">
+      <button type="button" class="savebtn" id="saveFileBtn">שמירת קובץ עם ההגדרות</button>
+      <button type="button" id="expBtn">ייצוא / ייבוא הגדרות</button>
+      <button type="button" id="resetBtn">איפוס לברירת המחדל</button>
+      <span id="saveMsg"></span>
+      <script id="savedSettings" type="application/json">null</script>
+      <div id="expBox" hidden style="flex-basis:100%"><textarea id="expTxt" aria-label="הגדרות בפורמט טקסט"></textarea><div class="tools" style="margin-top:6px"><button type="button" id="impBtn">החלת ההגדרות מהתיבה</button><span class="sub" id="impMsg" style="font-size:13px"></span></div></div>
+    </div>
+  </section>
+
+  <nav class="picker" id="picker" aria-label="בחירת סניף"></nav>
+
+  <section class="card" id="branch"></section>
+
+  <section class="card">
+    <h2>מתי שני מנהלים: כל משמרת מול הסף</h2>
+    <p class="sub">כל עמודה = משמרת. למעלה: הזמנות בשעת השיא. למטה: כמה עובדים יש במשמרת בו-זמנית (בלי המנהל). עמודה שעוברת אחד מהקווים מקבלת מנהל נוסף ל-5 שעות השיא. בכל יום: עמודה ימנית = בוקר, שמאלית = ערב.</p>
+    <div class="howto"><span><span class="pill one">1</span> מנהל משמרת אחד (המינימום)</span><span><span class="pill two">2</span> עוד מנהל לשעות השיא</span></div>
+    <div class="scroll" id="decision"></div>
+  </section>
+
+  <section class="card">
+    <h2>הזמנות לפי חצי שעה מול המנהלים</h2>
+    <p class="sub" id="halfSub"></p>
+    <div class="days" id="days" role="group" aria-label="בחירת יום"></div>
+    <div class="scroll" id="half"></div>
+    <div class="legend"><span><span class="sw" style="background:var(--seat)"></span>שולחנות (ישיבה)</span><span><span class="sw" style="background:var(--deliv)"></span>משלוחים + TA</span><span style="color:var(--staff)">שורה אפורה מתחת לציר: עובדים במשמרת (בלי מנהלים)</span><span style="color:var(--mgr)">━ מנהלים בהצעה (כולל לפני פתיחה, אחרי סגירה וחפיפה בהחלפה; מספר המנהלים בסקאלה מימין)</span><span style="color:var(--today)">╌ מנהלים היום בפועל (ממוצע)</span></div>
+  </section>
+
+  <section class="card">
+    <h2>סיכום – כל הרשת</h2>
+    <p class="sub">שעות ניהול בשבוע, לפי הנתונים שהוזנו לכל סניף. לחיצה על שורה פותחת את הסניף.</p>
+    <div class="scroll" id="network"></div>
+  </section>
+
+  <footer>מקור: Power BI ״מסך יומי למנהל״ – משמרות (מנהל משמרת, מנהל סניף) והזמנות, אוגוסט–אוקטובר 2026, ללא ימי חג. ״היום בפועל״ = שעות מנהלי משמרת ומנהל סניף לפי המשמרות. שעות הסגירה ההתחלתיות הן הערכה לפי ההזמנה האחרונה ב-BI, ויש לעדכן אותן לשעות הפעילות בפועל. הערכים שמוזנים בדף נשמרים בדפדפן שלך בלבד.</footer>
+</div>
+</div>
+
+<script>
+window.__boot = []; window.__DATA = {};
+window.__pages = {};
+let ROLE = "host", SLUG = null;
+const writeHash = () => { try { history.replaceState(null, "", "#" + ROLE + "/" + SLUG); } catch (e) {} };
+window.__go = slug => { SLUG = slug; Object.values(window.__pages).forEach(p => p.pick(slug)); writeHash(); };
+function setRole(r) {
+  ROLE = r;
+  document.querySelectorAll(".seg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.role === r));
+  document.querySelectorAll(".rolepage").forEach(p => { p.hidden = p.id !== "r-" + r; });
+  writeHash();
+}
+document.querySelectorAll(".seg button").forEach(b => b.addEventListener("click", () => { setRole(b.dataset.role); window.scrollTo({top: 0}); }));
+</script>
+<script>
+window.__boot.push(() => {
+const root = document.getElementById("r-host");
+const $id = i => root.querySelector("#" + i);
+
+const DATA = window.__DATA["host"];
+const DAYS = ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const signed = n => `<span class="num">${n > 0 ? "+" : ""}${n}</span>`;
+const isA = b => b.group === "A";
+let cur = null, day = 5;
+
+function renderWho() {
+  const a = DATA.branches.filter(isA), b = DATA.branches.filter(x => !isA(x));
+  $id("who").innerHTML =
+    `<div><b class="big">המארחת גם משלחת</b><span class="sub">עמדה אחת עושה את שני התפקידים. סופרים <span class="seat">שולחנות</span> + <span class="deliv">משלוחים</span> יחד.</span><div class="br">${a.map(x => `<span>${esc(x.name)}</span>`).join("")}</div></div>` +
+    `<div><b class="big">השילוח שייך למטבח</b><span class="sub">המארחת נבחנת לפי <span class="seat">שולחנות</span> בלבד. המשלח נבחן לפי <span class="deliv">משלוחים + TA</span> ונכנס לתקציב המטבח.</span><div class="br">${b.map(x => `<span>${esc(x.name)}</span>`).join("")}</div></div>`;
+}
+
+function renderNetwork() {
+  const rows = DATA.branches.map(b => {
+    const prop = b.hosting + b.kitchen, diff = prop - b.today;
+    return `<tr class="pick${cur && b.slug === cur.slug ? " sel" : ""}" tabindex="0" data-slug="${b.slug}"><td class="name">${esc(b.name)}</td>` +
+      `<td><span class="tag">${isA(b) ? "המארחת משלחת" : "משלח במטבח"}</span></td>` +
+      `<td>${b.today}</td><td>${b.hosting}</td><td>${b.kitchen || "—"}</td><td><b>${prop}</b></td><td class="${diff < 0 ? "down" : "up"}">${signed(diff)}</td></tr>`;
+  }).join("");
+  const T = k => DATA.branches.reduce((s, b) => s + k(b), 0);
+  const tp = T(b => b.hosting + b.kitchen), tt = T(b => b.today);
+  $id("network").innerHTML = `<table><thead><tr><th style="text-align:right">סניף</th><th>מי משלח</th><th>שעות היום</th><th>הצעה: אירוח</th><th>הצעה: משלח מטבח</th><th>הצעה: סה״כ</th><th>שינוי</th></tr></thead><tbody>${rows}` +
+    `<tr><td class="name">סה״כ רשת</td><td></td><td><b>${tt}</b></td><td><b>${T(b => b.hosting)}</b></td><td><b>${T(b => b.kitchen)}</b></td><td><b>${tp}</b></td><td class="down"><b>${signed(tp - tt)}</b></td></tr></tbody></table>`;
+  root.querySelectorAll("#network tr.pick").forEach(tr => {
+    const go = () => { window.__go(tr.dataset.slug); $id("picker").scrollIntoView({behavior: "smooth"}); };
+    tr.addEventListener("click", go); tr.addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+  });
+}
+
+function pick(slug) {
+  cur = DATA.branches.find(b => b.slug === slug) || DATA.branches[0];
+  root.querySelectorAll("#picker button").forEach(b => b.setAttribute("aria-pressed", b.dataset.slug === cur.slug));
+  renderNetwork(); renderBranch(); renderDecision(); renderSched(); renderDays(); renderHalf();
+  try { localStorage.setItem("branch", cur.slug); } catch (e) {}
+}
+
+function renderBranch() {
+  const prop = cur.hosting + cur.kitchen, diff = prop - cur.today, pct = Math.round(diff / cur.today * 100);
+  const t = DATA.thresholds[cur.group];
+  const who = isA(cur)
+    ? `ב${esc(cur.name)} <b>המארחת גם משלחת</b>: עמדה אחת מטפלת גם ב<span class="seat">שולחנות</span> וגם ב<span class="deliv">משלוחים + TA</span>. לכן סופרים את שניהם יחד: עמדה אחת כשיש <b>${t.t1}</b> הזמנות ומעלה בשעת השיא, שתי עמדות מ-<b>${t.t2}</b>.`
+    : `ב${esc(cur.name)} <b>השילוח שייך למטבח</b>. המארחת נבחנת לפי <span class="seat">שולחנות</span> בלבד: מארחת אחת מ-<b>${t.t1}</b> שולחנות בשעת השיא, שתיים מ-<b>${t.t2}</b>. משלח מטבח נבחן לפי <span class="deliv">משלוחים + TA</span>: מ-<b>${DATA.thresholds.K.t1}</b> בשעת השיא.`;
+  $id("branch").innerHTML =
+    `<div class="branchhead"><h2>${esc(cur.name)}</h2><span class="tag">${isA(cur) ? "המארחת משלחת" : "משלח במטבח"}</span></div>` +
+    `<div class="kpis">` +
+      `<div class="kpi s"><div class="k">שולחנות ביום (ממוצע)</div><div class="v">${cur.avg.s}</div></div>` +
+      `<div class="kpi t"><div class="k">משלוחים + TA ביום (ממוצע)</div><div class="v">${cur.avg.t}</div></div>` +
+      `<div class="kpi"><div class="k">שעות היום בפועל</div><div class="v">${cur.today} <small>בשבוע</small></div></div>` +
+      `<div class="kpi"><div class="k">הצעה</div><div class="v">${prop} <small>${isA(cur) ? "אירוח" : `${cur.hosting} אירוח + ${cur.kitchen} מטבח`}</small></div></div>` +
+      `<div class="kpi"><div class="k">שינוי מהיום</div><div class="v ${diff < 0 ? "down" : "up"}">${signed(diff)} <small class="num">(${pct > 0 ? "+" : ""}${pct}%)</small></div></div>` +
+    `</div><p class="explain">${who}</p>` +
+    `<h3 style="margin-top:14px">בקצרה – מתי יש עמדה</h3><ul class="short">${shortLines()}</ul>` +
+    `<p class="explain">${esc(cur.note)}</p>`;
+}
+
+function compress(ds) {
+  const out = []; let g = [];
+  ds.slice().sort((a, b) => a - b).forEach(d => { if (g.length && d !== g[g.length - 1] + 1) { out.push(g); g = []; } g.push(d); });
+  if (g.length) out.push(g);
+  return out.map(x => x.length > 1 ? `${DAYS[x[0]]}–${DAYS[x[x.length - 1]]}` : DAYS[x[0]]).join(", ");
+}
+
+function shortLines() {
+  const roles = isA(cur)
+    ? [["front", "m", "בוקר – מארחת/משלח", "עמדה"], ["front", "e", "ערב – מארחת/משלח", "עמדה"]]
+    : [["front", "m", "בוקר – מארחת", "מארחת"], ["front", "e", "ערב – מארחת", "מארחת"], ["kitchen", "m", "בוקר – משלח מטבח", "משלח"], ["kitchen", "e", "ערב – משלח מטבח", "משלח"]];
+  return roles.map(([kind, part, label, unit]) => {
+    const rows = cur.dec.filter(r => r.kind === kind && r.part === part);
+    const by = p => rows.filter(r => r.pos === p).map(r => r.d);
+    const pills = [];
+    if (by(2).length) pills.push(`<span class="pill y">2 × ${unit}: ${compress(by(2))}</span>`);
+    if (by(1).length) pills.push(`<span class="pill y">${unit}: ${compress(by(1))}</span>`);
+    if (by(0).length) pills.push(`<span class="pill n">אין: ${by(0).length === 7 ? "כל השבוע" : compress(by(0))}</span>`);
+    return `<li><span class="role">${label}</span>${pills.join("")}</li>`;
+  }).join("");
+}
+
+function renderBottom() {
+  const T = k => DATA.branches.reduce((s, b) => s + k(b), 0);
+  const today = T(b => b.today), host = T(b => b.hosting), kit = T(b => b.kitchen), prop = host + kit, diff = prop - today;
+  $id("bottom").innerHTML =
+    `<div><span class="lbl">היום בפועל, כל הרשת</span><span class="big">${today}</span> שעות בשבוע</div>` +
+    `<div><span class="lbl">ההצעה</span><span class="big">${prop}</span> שעות (${host} אירוח + ${kit} משלח מטבח)</div>` +
+    `<div><span class="lbl">שינוי</span><span class="big down">${signed(diff)}</span> <span class="num">(${Math.round(diff / today * 100)}%)</span></div>` +
+    `<div class="sub" style="flex-basis:100%">בחרו סניף למטה כדי לראות כמה הזמנות יש בכל משמרת, ולמה הוחלט שם על עמדה או לא.</div>`;
+}
+
+function panel(rows, mode, t, title, y0) {
+  // mode: "both" stacks seated + delivery; "seat" or "deliv" draws one kind
+  const xl = 30, xr = 640, gw = (xr - xl) / 7, bw = 28, ph = 130;
+  const val = r => mode === "both" ? r.seat + r.dt : mode === "seat" ? r.seat : r.dt;
+  const ymax = Math.ceil(Math.max(t.t1 * 1.8, ...(t.t2 ? [t.t2 * 1.1] : []), ...rows.map(val)) * 1.12);
+  const base = y0 + 26 + ph, yv = v => base - v / ymax * ph;
+  const gx = d => xr - (d + 1) * gw, bx = r => r.part === "m" ? gx(r.d) + gw / 2 + 2 : gx(r.d) + gw / 2 - 2 - bw;
+  let s = `<text x="752" y="${y0 + 14}" text-anchor="end" font-size="14" font-weight="700" fill="var(--fg)">${esc(title)}</text>`;
+  s += `<text x="${xl}" y="${y0 + 14}" font-size="11" fill="var(--muted)">↑ הזמנות בשעה העמוסה של המשמרת</text>`;
+  s += `<line x1="${xl}" x2="${xr}" y1="${base}" y2="${base}" stroke="var(--line)"/>`;
+  rows.forEach(r => {
+    const part = r.part === "m" ? "בוקר" : "ערב", x = bx(r);
+    const sh = mode === "deliv" ? 0 : r.seat, dh = mode === "seat" ? 0 : r.dt;
+    const tip = `${DAYS[r.d]} ${part} – בשעת השיא: ${r.seat} שולחנות, ${r.dt} משלוחים+TA → ${r.pos ? r.pos + " עמדות" : "אין עמדה"}`;
+    if (sh) s += `<rect x="${x}" y="${yv(sh)}" width="${bw}" height="${base - yv(sh)}" fill="var(--seat)"><title>${tip}</title></rect>`;
+    if (dh) s += `<rect x="${x}" y="${yv(sh + dh)}" width="${bw}" height="${yv(sh) - yv(sh + dh)}" fill="var(--deliv)"><title>${tip}</title></rect>`;
+    s += `<text x="${x + bw / 2}" y="${yv(sh + dh) - 4}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--fg)">${Math.round((sh + dh) * 10) / 10}</text>`;
+    const label = r.pos === 0 ? "–" : r.pos === 1 ? "1" : "2";
+    s += `<rect x="${x + 2}" y="${base + 5}" width="${bw - 4}" height="16" rx="8" fill="${r.pos ? "var(--ok)" : "var(--none)"}"/><text x="${x + bw / 2}" y="${base + 17}" text-anchor="middle" font-size="11" font-weight="700" fill="${r.pos ? "var(--surface)" : "var(--muted)"}">${label}</text>`;
+    s += `<text x="${x + bw / 2}" y="${base + 34}" text-anchor="middle" font-size="10" fill="var(--muted)">${r.part === "m" ? "בוקר" : "ערב"}</text>`;
+  });
+  const ref = (v, w, txt) => `<line x1="${xl}" x2="${xr}" y1="${yv(v)}" y2="${yv(v)}" stroke="var(--ref)" stroke-dasharray="6 4" stroke-width="${w}"/><text x="${xr + 6}" y="${yv(v) + 4}" font-size="11" fill="var(--muted)">${txt}</text>`;
+  s += ref(t.t1, 1.6, `${t.t1} = עמדה`);
+  if (t.t2 && t.t2 < ymax) s += ref(t.t2, 1, `${t.t2} = 2`);
+  DAYS.forEach((n, d) => { s += `<text x="${gx(d) + gw / 2}" y="${base + 52}" text-anchor="middle" font-size="13" font-weight="500" fill="var(--fg)">יום ${n}</text>`; });
+  return {svg: s, h: 26 + ph + 62};
+}
+
+function renderDecision() {
+  const front = cur.dec.filter(r => r.kind === "front"), kit = cur.dec.filter(r => r.kind === "kitchen");
+  let svg, H;
+  if (isA(cur)) {
+    $id("decSub").innerHTML = `כל עמודה = משמרת. גובה העמודה = <span class="seat">שולחנות</span> + <span class="deliv">משלוחים</span> בשעת השיא, כי המארחת עושה את שניהם. עמודה שעוברת את הקו המקווקו מקבלת עמדה.`;
+    const p = panel(front, "both", DATA.thresholds.A, "מארחת/משלח – שולחנות + משלוחים בשעת השיא", 6); svg = p.svg; H = p.h + 8;
+  } else {
+    $id("decSub").innerHTML = `כל עמודה = משמרת. למעלה: <span class="seat">שולחנות</span> בשעת השיא מול סף המארחת. למטה: <span class="deliv">משלוחים + TA</span> בשעת השיא מול סף משלח המטבח.`;
+    const p1 = panel(front, "seat", DATA.thresholds.B, "מארחת – שולחנות בשעת השיא", 6);
+    const p2 = panel(kit, "deliv", DATA.thresholds.K, "משלח מטבח – משלוחים + TA בשעת השיא", p1.h + 24);
+    svg = p1.svg + p2.svg; H = p1.h + p2.h + 30;
+  }
+  $id("decision").innerHTML = `<svg viewBox="0 0 760 ${H}" role="img" aria-label="עומס בשעת השיא מול הסף, ${esc(cur.name)}">${svg}</svg>`;
+}
+
+function renderVolume() {
+  const cell = (d, part) => cur.vol.find(v => v.d === d && v.part === part);
+  const row = (label, part, key, cls) => `<tr><th style="text-align:right">${label}</th>${DAYS.map((n, d) => `<td class="${cls}">${Math.round(cell(d, part)[key])}</td>`).join("")}</tr>`;
+  $id("volume").innerHTML = `<table><thead><tr><th></th>${DAYS.map(d => `<th>יום ${d}</th>`).join("")}</tr></thead><tbody>` +
+    row("בוקר – שולחנות", "m", "s", "seat") + row("בוקר – משלוחים + TA", "m", "t", "deliv") +
+    row("ערב – שולחנות", "e", "s", "seat") + row("ערב – משלוחים + TA", "e", "t", "deliv") + `</tbody></table>`;
+}
+
+function renderSched() {
+  const row = (label, arr) => `<tr><th style="text-align:right">${label}</th>${arr.map(c => `<td class="${c === "—" ? "off" : "on"}">${esc(c)}</td>`).join("")}</tr>`;
+  $id("sched").innerHTML = `<table><thead><tr><th></th>${DAYS.map(d => `<th>יום ${d}</th>`).join("")}</tr></thead><tbody>${row("בוקר", cur.sched.m)}${row("ערב", cur.sched.e)}</tbody></table>`;
+}
+
+function renderDays() {
+  $id("days").innerHTML = DAYS.map((n, d) => `<button type="button" data-d="${d}" aria-pressed="${d === day}">יום ${n}</button>`).join("");
+  root.querySelectorAll("#days button").forEach(b => b.addEventListener("click", () => { day = +b.dataset.d; renderDays(); renderHalf(); }));
+}
+
+function renderHalf() {
+  const rows = cur.half.filter(r => r.d === day).sort((a, b) => a.h - b.h);
+  const all = cur.half, hasK = all.some(r => r.k > 0);
+  const ymax = Math.ceil(Math.max(...all.map(r => r.s + r.t)) * 1.12);
+  const smax = Math.max(2, ...all.map(r => r.ho + r.k));
+  const xl = 60, xr = 740, slot = (xr - xl) / rows.length, h0 = rows[0].h, X = h => xl + (h - h0) * 2 * slot;
+  const top = 18, ph = 220, base = top + ph, bh = v => v / ymax * ph, ys = v => base - v / smax * ph;
+  const totS = rows.reduce((a, r) => a + r.s, 0), totT = rows.reduce((a, r) => a + r.t, 0);
+  $id("halfSub").innerHTML = `ממוצע הזמנות בכל חצי שעה. ביום ${DAYS[day]}: <span class="seat">${Math.round(totS)} שולחנות</span> ו-<span class="deliv">${Math.round(totT)} משלוחים + TA</span> ביום. הקו השחור = כמה עמדות יש בהצעה בכל רגע.`;
+  let s = "";
+  for (let g = 0; g <= ymax; g += Math.max(1, Math.round(ymax / 4))) {
+    s += `<line x1="${xl}" x2="${xr}" y1="${base - bh(g)}" y2="${base - bh(g)}" stroke="var(--line)"/><text x="${xl - 6}" y="${base - bh(g) + 4}" text-anchor="end" font-size="10" fill="var(--muted)">${g}</text>`;
+  }
+  rows.forEach(r => {
+    const x = X(r.h) + 1, w = slot - 2;
+    s += `<rect x="${x}" y="${base - bh(r.s)}" width="${w}" height="${bh(r.s)}" fill="var(--seat)"><title>${r.l}: ${r.s.toFixed(1)} שולחנות</title></rect>`;
+    s += `<rect x="${x}" y="${base - bh(r.s) - bh(r.t)}" width="${w}" height="${bh(r.t)}" fill="var(--deliv)"><title>${r.l}: ${r.t.toFixed(1)} משלוחים + TA</title></rect>`;
+    if (r.s >= 0.05) s += `<text x="${x + w / 2}" y="${base + 15}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--seat)">${r.s.toFixed(1)}</text>`;
+    if (r.t >= 0.05) s += `<text x="${x + w / 2}" y="${base + 29}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--deliv)">${r.t.toFixed(1)}</text>`;
+    if (r.h % 1 === 0) s += `<text x="${X(r.h)}" y="${base + 48}" text-anchor="middle" font-size="11" fill="var(--muted)">${r.l}</text>`;
+  });
+  s += `<text x="${xl - 6}" y="${base + 15}" text-anchor="end" font-size="10" font-weight="700" fill="var(--seat)">שולחנות</text><text x="${xl - 6}" y="${base + 29}" text-anchor="end" font-size="10" font-weight="700" fill="var(--deliv)">משלוחים</text>`;
+  const path = f => rows.map((r, i) => `${i ? "L" : "M"}${X(r.h)} ${ys(f(r))} H${X(r.h) + slot}`).join(" ");
+  if (hasK) s += `<path d="${path(r => r.ho + r.k)}" fill="none" stroke="var(--staff)" stroke-width="2" stroke-dasharray="5 4"/>`;
+  s += `<path d="${path(r => r.ho)}" fill="none" stroke="var(--staff)" stroke-width="3"/>`;
+  rows.forEach((r, i) => {
+    const p = rows[i - 1];
+    if (r.ho > 0 && (!p || p.ho !== r.ho)) s += `<text x="${X(r.h) + 4}" y="${ys(r.ho) - 6}" font-size="12" font-weight="700" fill="var(--staff)">${r.ho} ${isA(cur) ? "עמדות" : "מארחות"}</text>`;
+    if (hasK && r.k > 0 && (!p || p.k !== r.k)) s += `<text x="${X(r.h) + 4}" y="${ys(r.ho + r.k) - 6}" font-size="12" font-weight="700" fill="var(--staff)">+ משלח מטבח</text>`;
+  });
+  $id("half").innerHTML = `<svg viewBox="0 0 760 ${base + 58}" role="img" aria-label="הזמנות לפי חצי שעה, ${esc(cur.name)}, יום ${DAYS[day]}">${s}</svg>`;
+  $id("halfLegend").innerHTML =
+    `<span><span class="sw" style="background:var(--seat)"></span>שולחנות (ישיבה)</span><span><span class="sw" style="background:var(--deliv)"></span>משלוחים + TA</span>` +
+    `<span>━ ${isA(cur) ? "עמדות אירוח/שילוח בהצעה" : "מארחות בהצעה"}</span>` + (hasK ? `<span>╌ כולל משלח מטבח</span>` : "");
+}
+
+renderWho(); renderBottom();
+$id("picker").innerHTML = DATA.branches.map(b => `<button type="button" data-slug="${b.slug}" aria-pressed="false">${esc(b.name)}</button>`).join("");
+root.querySelectorAll("#picker button").forEach(b => b.addEventListener("click", () => { window.__go(b.dataset.slug); }));
+window.__pages["host"] = { pick: s => pick(s) };
+});
+</script>
+<script>
+window.__boot.push(() => {
+const root = document.getElementById("r-mgr");
+const $id = i => root.querySelector("#" + i);
+
+const DATA = window.__DATA["mgr"];
+const DAYS = ["א׳", "ב׳", "ג׳", "ד׳", "ה׳", "ו׳", "ש׳"];
+const SHIFT = 6;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const signed = n => `<span class="num">${n > 0 ? "+" : ""}${n}</span>`;
+let cur = null, day = 4;
+
+const AFTER_45 = ["yehud", "kfar-saba"];
+const EXTRA_H = 5;       // extra manager hours in a shift that passes the load threshold (fixed rule)
+const EXTRA_WIN = {m: [12.5, 17.5], e: [18.5, 23.5]};
+const SHIFT_MAX = 8;     // a manager shift should not be longer than this
+const pad = n => String(n).padStart(2, "0");
+const fmt = h => { const m = Math.round(h * 60); return `${pad(Math.floor(m / 60) % 24)}:${pad(m % 60)}`; };
+const parseT = s => { const m = /^(\d{1,2}):(\d{2})/.exec(s || ""); if (!m) return null; let h = +m[1] + +m[2] / 60; if (h < 6) h += 24; return h; };
+const num = (v, lo, hi, d) => { const x = parseFloat(v); return isFinite(x) ? Math.max(lo, Math.min(hi, x)) : d; };
+const r2 = x => Math.round(x * 4) / 4;
+const h1 = x => Number.isInteger(x) ? String(x) : String(+x.toFixed(2));
+
+function defaults() {
+  if (DATA.settings) return JSON.parse(JSON.stringify(DATA.settings));
+  const br = {};
+  DATA.branches.forEach(b => { br[b.slug] = {after: AFTER_45.includes(b.slug) ? 45 : 60, clean: 2, bmIn: 24, bmOut: 0, open: Array(7).fill("12:00"), close: b.closeDefault.map(fmt)}; });
+  return {net: {before: 30, overlap: 30}, br};
+}
+function merge(d, s) {
+  if (!s || !s.net || !s.br) return d;
+  Object.assign(d.net, s.net);
+  Object.keys(d.br).forEach(k => { if (s.br[k]) Object.assign(d.br[k], s.br[k]); });
+  delete d.net.hand; delete d.net.extraH;
+  Object.values(d.br).forEach(x => delete x.morning);
+  return d;
+}
+let SET, canStore = true;
+// settings embedded in the file itself by "save file" (see saveFile)
+const embedded = () => { try { const el = $id("savedSettings"); const v = el && JSON.parse(el.textContent); return v && v.br ? v : null; } catch (e) { return null; } };
+const store = {
+  load() {
+    let s = null; try { s = JSON.parse(localStorage.getItem("mgr2")); } catch (e) { canStore = false; }
+    const f = embedded();
+    const src = !s ? f : !f ? s : ((s.ts || 0) >= (f.ts || 0) ? s : f);   // newest wins
+    SET = merge(defaults(), src); SET.ts = (src && src.ts) || 0;
+  },
+  save() {
+    SET.ts = Date.now();
+    try { localStorage.setItem("mgr2", JSON.stringify(SET)); canStore = localStorage.getItem("mgr2") != null; } catch (e) { canStore = false; }
+    showSaved(true);
+  }
+};
+function showSaved(justSaved) {
+  if (SHARED.on) { root.querySelectorAll(".savebtn, #expBtn").forEach(b => { b.hidden = true; }); if (SHARED.last) sharedMsg(...SHARED.last); return; }   // shared mode shows its own status
+  if (window.__NO_FILE_SAVE) {   // online (artifact) version: downloads are not available there
+    root.querySelectorAll(".savebtn").forEach(b => b.hidden = true);
+    ["saveMsg", "saveMsg2"].forEach(id => { const m = $id(id); if (m) { m.textContent = justSaved ? "✓ נשמר בדפדפן הזה." : ""; m.className = "savemsg"; } });
+    return;
+  }
+  const msg = canStore
+    ? (justSaved ? "✓ נשמר בדפדפן הזה. כדי לשלוח לאחרים: ״שמירת קובץ עם ההגדרות״." : "השינויים נשמרים אוטומטית בדפדפן הזה. כדי לשלוח לאחרים: ״שמירת קובץ עם ההגדרות״.")
+    : "הדפדפן חוסם שמירה אוטומטית. כדי לא לאבד שינויים: ״שמירת קובץ עם ההגדרות״.";
+  ["saveMsg", "saveMsg2"].forEach(id => { const m = $id(id); if (m) { m.textContent = msg; m.className = "savemsg" + (canStore ? "" : " bad"); } });
+}
+function saveFile() {
+  SET.ts = SET.ts || Date.now();
+  const clone = document.documentElement.cloneNode(true);
+  const el = clone.querySelector("#savedSettings");
+  el.textContent = JSON.stringify(SET);
+  const html = "<!doctype html>\n" + clone.outerHTML;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([html], {type: "text/html;charset=utf-8"}));
+  a.download = "תקציב שעות - אירוח, שילוח וניהול.html";
+  document.body.appendChild(a); a.click(); a.remove();
+  ["saveMsg", "saveMsg2"].forEach(id => { const m = $id(id); if (m) { m.textContent = "✓ ירד קובץ חדש עם ההגדרות לתיקיית ההורדות. אותו שולחים או שומרים במקום הקובץ הישן."; m.className = "savemsg"; } });
+}
+
+function dayPlan(b, d) {
+  const s = SET.br[b.slug], n = SET.net;
+  const open = parseT(s.open[d]), close = parseT(s.close[d]);
+  if (open == null || close == null || close <= open) return null;
+  const start = open - n.before / 60, end = close + s.after / 60;
+  // balanced split: morning and evening get (almost) the same length; the evening gets any extra quarter-hour
+  const total = end - start + n.overlap / 60;
+  const mLen = Math.floor(total / 2 * 4) / 4;
+  const mEnd = start + mLen, eStart = mEnd - n.overlap / 60, eLen = end - eStart;
+  return {open, close, start, end, mLen, mEnd, eStart, eLen, hours: mLen + eLen, over: mLen > SHIFT_MAX || eLen > SHIFT_MAX};
+}
+function calc(b) {
+  const s = SET.br[b.slug], n = SET.net;
+  const plans = [0, 1, 2, 3, 4, 5, 6].map(d => dayPlan(b, d));
+  const openH = plans.reduce((a, p) => a + (p ? p.close - p.open : 0), 0);
+  const daily = plans.reduce((a, p) => a + (p ? p.hours : 0), 0);
+  const extras = b.dec.filter(r => r.pos === 2 && plans[r.d]).length;
+  const cover = r2(daily + extras * EXTRA_H + (+s.clean || 0));
+  const bmIn = +s.bmIn || 0, bmOut = +s.bmOut || 0;
+  const shiftMgr = r2(Math.max(0, cover - bmIn));
+  const bmTotal = bmIn + bmOut;
+  return {s, plans, openH: r2(openH), daily: r2(daily), extras, cover, bmIn, bmOut, shiftMgr, bmTotal, total: r2(shiftMgr + bmTotal)};
+}
+
+function renderBottom() {
+  const all = DATA.branches.map(b => ({b, c: calc(b)}));
+  const today = all.reduce((s, x) => s + x.b.today.mgr, 0), prop = r2(all.reduce((s, x) => s + x.c.total, 0)), diff = r2(prop - today);
+  $id("bottom").innerHTML =
+    `<div><span class="lbl">היום בפועל, כל הרשת</span><span class="big">${today}</span> שעות ניהול בשבוע</div>` +
+    `<div><span class="lbl">ההצעה</span><span class="big">${h1(prop)}</span> שעות</div>` +
+    `<div><span class="lbl">שינוי</span><span class="big ${diff < 0 ? "down" : "up"}">${signed(h1(diff))}</span> <span class="num">(${Math.round(diff / today * 100)}%)</span></div>` +
+    `<div class="sub" style="flex-basis:100%">מנהלי משמרת לפי שעות הפעילות שהוזנו לכל סניף, ועוד מנהל סניף (בתוך הסידור ומחוץ לו). בחרו סניף למטה כדי לראות ולשנות.</div>`;
+}
+
+function renderNetSet() {
+  const n = SET.net;
+  $id("netset").innerHTML =
+    `<label for="nBefore">מנהל משמרת לפני הפתיחה<input id="nBefore" type="number" min="0" max="120" step="15" value="${n.before}"><small>דקות</small></label>` +
+    `<label for="nOverlap">חפיפה בין מנהלי המשמרת<input id="nOverlap" type="number" min="0" max="120" step="15" value="${n.overlap}"><small>דקות, פעם ביום</small></label>` +
+    "";
+  $id("gBefore").textContent = n.before;
+  $id("gOv").textContent = n.overlap;
+  [["nBefore", v => n.before = num(v, 0, 120, 30)], ["nOverlap", v => n.overlap = num(v, 0, 120, 30)]]
+    .forEach(([id, f]) => $id(id).addEventListener("change", e => { f(e.target.value); changed(); }));
+}
+
+function changed() {
+  if (SHARED.ro) { rerender(); return; }
+  store.save();
+  pushShared();
+  rerender();
+}
+function rerender() {
+  const k = document.activeElement && document.activeElement.id;
+  renderNetSet(); renderBranch(); renderDecision(); renderHalf(); renderNetwork(); renderBottom();
+  if (k) { const el = $id(k); if (el) el.focus(); }
+  lockIfReadOnly();
+}
+
+// ---- shared settings (Supabase): read and saved only with the page password
+const SB_URL = "https://ztaaeokxkmuvfputgpbf.supabase.co", SB_KEY = "sb_publishable_fvliMs-wFWGVOPyWy1LAPQ_B3xfyqg_";
+const SB_H = {apikey: SB_KEY, "Content-Type": "application/json"};
+const PW_KEY = "hoursBudgetEditPw";
+const SHARED = {on: false, ro: false, writing: false, again: false, timer: null, poll: null, server: null, ready: false, last: null};
+function lockIfReadOnly() {
+  if (!SHARED.ro) return;
+  root.querySelectorAll("#netset input, #branch input, #resetBtn, #impBtn").forEach(x => { x.disabled = true; });
+}
+function sharedMsg(text, bad) {
+  SHARED.last = [text, bad];
+  ["saveMsg", "saveMsg2"].forEach(id => { const m = $id(id); if (m) { m.textContent = text; m.className = "savemsg" + (bad ? " bad" : ""); } });
+}
+function getPw() { let p = null; try { p = localStorage.getItem(PW_KEY); } catch (e) {} return p || window.__PW || null; }
+function setPw(p) { window.__PW = p; try { p ? localStorage.setItem(PW_KEY, p) : localStorage.removeItem(PW_KEY); } catch (e) {} }
+function revertToServer(text) {
+  clearTimeout(SHARED.timer); SHARED.pending = false;
+  SET = merge(defaults(), JSON.parse(JSON.stringify(SHARED.server || DATA.settings || {})));
+  SET.ts = (SHARED.server && SHARED.server.ts) || 0;
+  rerender(); sharedMsg(text, true);
+}
+function pushShared() {
+  if (!SHARED.on || SHARED.ro) return;
+  if (!getPw()) {
+    const p = window.prompt("כדי לשמור שינויים לכולם צריך את סיסמת העריכה:");
+    if (!p) { revertToServer("השינוי בוטל: בלי סיסמת עריכה אפשר רק לצפות."); return; }
+    setPw(p.trim());
+  }
+  clearTimeout(SHARED.timer); SHARED.pending = true;
+  SHARED.timer = setTimeout(writeShared, 700);   // one write per pause in typing
+  sharedMsg("שומר לכולם…");
+}
+async function writeShared() {
+  if (SHARED.writing) { SHARED.again = true; return; }
+  SHARED.writing = true; SHARED.pending = false;
+  const body = JSON.parse(JSON.stringify(SET));
+  try {
+    const r = await fetch(SB_URL + "/rest/v1/rpc/hours_budget_save", {method: "POST", headers: SB_H, body: JSON.stringify({p_password: getPw(), p_data: body})});
+    if (r.ok) { SHARED.server = body; sharedMsg("✓ נשמר לכולם. כל מי שפותח את הקישור רואה את השינוי."); }
+    else {
+      const e = await r.json().catch(() => ({}));
+      if (e.code === "28P01") { setPw(null); SHARED.writing = false; SHARED.again = false; revertToServer("סיסמת עריכה שגויה. השינוי לא נשמר, נסו שוב."); return; }
+      sharedMsg("לא נשמר כרגע (תקלה בשרת). נסו לשנות שוב בעוד רגע.", true);
+    }
+  } catch (e) { sharedMsg("לא נשמר כרגע (בעיית חיבור). נסו לשנות שוב בעוד רגע.", true); }
+  SHARED.writing = false;
+  if (SHARED.again) { SHARED.again = false; writeShared(); }
+}
+async function pullShared() {
+  if (SHARED.writing || SHARED.pending) return;   // our own change is on its way; do not overwrite it
+  try {
+    const r = await fetch(SB_URL + "/rest/v1/rpc/hours_budget_settings_get", {method: "POST", headers: SB_H, cache: "no-store", body: JSON.stringify({p_password: getPw()})});
+    if (r.status === 403) { setPw(null); location.reload(); return; }   // password was changed: back to the login screen
+    if (!r.ok) throw 0;
+    const data = await r.json();
+    if (data && data.ts !== SET.ts && !SHARED.writing && !SHARED.pending) {
+      SHARED.server = data;
+      SET = merge(defaults(), JSON.parse(JSON.stringify(data))); SET.ts = data.ts || 0;
+      try { localStorage.setItem("mgr2", JSON.stringify(SET)); } catch (e) {}
+      rerender();
+    } else if (data) SHARED.server = data;
+    if (!SHARED.ready) { SHARED.ready = true; sharedMsg(getPw() ? "מחובר: כל שינוי נשמר ומתעדכן אצל כולם." : "מחובר: מוצגות ההגדרות המשותפות. שינוי ידרוש סיסמת עריכה."); }
+  } catch (e) {
+    if (!SHARED.ready) sharedMsg("לא מצליח להגיע להגדרות המשותפות כרגע. מה שמוצג עשוי להיות לא מעודכן.", true);
+  }
+}
+function startShared() {
+  if (typeof fetch !== "function") return;
+  SHARED.on = true;
+  root.querySelectorAll(".savebtn, #expBtn").forEach(b => { b.hidden = true; });
+  sharedMsg("טוען את ההגדרות המשותפות…");
+  pullShared();
+  SHARED.poll = setInterval(() => { if (!document.hidden) pullShared(); }, 5000);   // others' changes show up within ~5 s
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) pullShared(); });
+}
+
+function pick(slug) {
+  cur = DATA.branches.find(b => b.slug === slug) || DATA.branches[0];
+  root.querySelectorAll("#picker button").forEach(b => b.setAttribute("aria-pressed", b.dataset.slug === cur.slug));
+  renderBranch(); renderDecision(); renderDays(); renderHalf(); renderNetwork();
+}
+
+function renderBranch() {
+  const c = calc(cur), s = c.s, n = SET.net, diff = r2(c.total - cur.today.mgr);
+  const rows = DAYS.map((nm, d) => {
+    const p = c.plans[d], ex = cur.dec.filter(r => r.d === d && r.pos === 2).map(r => r.part === "m" ? "בוקר" : "ערב");
+    return `<tr><td class="name">יום ${nm}</td>` +
+      `<td><input id="o${d}" type="time" step="900" value="${s.open[d]}" aria-label="פתיחה יום ${nm}"></td>` +
+      `<td><input id="c${d}" type="time" step="900" value="${s.close[d]}" aria-label="סגירה יום ${nm}"></td>` +
+      (p ? `<td><span class="num">${fmt(p.start)}–${fmt(p.mEnd)}</span><div class="dim">${h1(p.mLen)} שעות${p.mLen > SHIFT_MAX ? ` <span class="pill warn">מעל ${SHIFT_MAX}</span>` : ""}</div></td><td><span class="num">${fmt(p.eStart)}–${fmt(p.end)}</span><div class="dim">${h1(p.eLen)} שעות${p.eLen > SHIFT_MAX ? ` <span class="pill warn">מעל ${SHIFT_MAX}</span>` : ""}</div></td><td><b>${h1(r2(p.hours))}</b></td>` : `<td class="dim" colspan="3">שעות לא תקינות</td>`) +
+      `<td>${ex.length ? ex.map(x => `<span class="pill two">+5 ${x}</span>`).join(" ") : "—"}</td></tr>`;
+  }).join("");
+  $id("branch").innerHTML =
+    `<div class="branchhead"><h2>${esc(cur.name)}</h2></div>` +
+    `<div class="inputs">` +
+      `<div class="grp"><h3>מנהלי משמרת</h3><div class="row">` +
+        `<label for="after">אחרי הסגירה<input id="after" type="number" min="0" max="120" step="15" value="${s.after}"><small>דקות</small></label>` +
+        `<label for="clean">ניקיון<input id="clean" type="number" min="0" max="20" step="0.5" value="${s.clean}"><small>שעות בשבוע</small></label>` +
+      `</div></div>` +
+      `<div class="grp"><h3>מנהל סניף</h3><div class="row">` +
+        `<label for="bmIn">בתוך הסידור<input id="bmIn" type="number" min="0" max="84" step="1" value="${s.bmIn}"><small>שעות בשבוע · היום: ${cur.today.bmHours}</small></label>` +
+        `<label for="bmOut">מחוץ לסידור<input id="bmOut" type="number" min="0" max="60" step="1" value="${s.bmOut}"><small>שעות בשבוע · הגדרה פנימית</small></label>` +
+      `</div></div>` +
+    `</div>` +
+    `<h3 style="margin-top:14px">שעות פעילות ומנהלי משמרת לפי יום</h3>` +
+    `<div class="scroll"><table class="hours"><thead><tr><th style="text-align:right">יום</th><th>פתיחה</th><th>סגירה</th><th>משמרת בוקר</th><th>משמרת ערב<br><small>עד אחרי הסגירה</small></th><th>שעות ביום<br><small>כולל חפיפה</small></th><th>מנהל נוסף<br><small>לפי העומס</small></th></tr></thead><tbody>${rows}</tbody></table></div>` +
+    `<div class="tools"><button type="button" class="savebtn" id="saveFileBtn2">שמירת קובץ עם ההגדרות</button><span id="saveMsg2"></span></div>` +
+    `<div class="kpis">` +
+      `<div class="kpi"><div class="k">היום בפועל</div><div class="v">${cur.today.mgr} <small>שעות ניהול</small></div></div>` +
+      `<div class="kpi"><div class="k">מנהלי משמרת</div><div class="v">${h1(c.shiftMgr)} <small>שעות</small></div></div>` +
+      `<div class="kpi"><div class="k">מנהל סניף</div><div class="v">${h1(c.bmTotal)} <small>${c.bmIn} בסידור + ${c.bmOut} מחוץ</small></div></div>` +
+      `<div class="kpi"><div class="k">סה״כ מול היום</div><div class="v ${diff < 0 ? "down" : "up"}">${h1(c.total)} <small>${signed(h1(diff))}</small></div></div>` +
+    `</div>` +
+    `<p class="calc"><b>מנהלי משמרת:</b> ${h1(c.openH)} שעות פעילות בשבוע, ועוד ${n.before} דק׳ לפני כל פתיחה, ${s.after} דק׳ אחרי כל סגירה ו-${n.overlap} דק׳ חפיפה ביום = <b>${h1(c.daily)}</b>` +
+      (c.extras ? ` + ${c.extras} משמרות עמוסות × ${EXTRA_H} = <b>${h1(r2(c.daily + c.extras * EXTRA_H))}</b>` : "") +
+      ` + ניקיון ${h1(+s.clean || 0)} = <b>${h1(c.cover)}</b>. פחות ${c.bmIn} שעות שמנהל הסניף מכסה בסידור = <b>${h1(c.shiftMgr)}</b>.<br>` +
+      `<b>מנהל סניף:</b> ${c.bmIn} בסידור + ${c.bmOut} מחוץ לסידור = <b>${h1(c.bmTotal)}</b>.</p>`;
+  const lim = {after: [0, 120, 60], clean: [0, 20, 2], bmIn: [0, 84, 24], bmOut: [0, 60, 0]};
+  Object.keys(lim).forEach(id => $id(id).addEventListener("change", e => { s[id] = num(e.target.value, ...lim[id]); changed(); }));  $id("saveFileBtn2").addEventListener("click", saveFile);
+  showSaved(false);
+  lockIfReadOnly();
+  for (let d = 0; d < 7; d++) {
+    $id("o" + d).addEventListener("change", e => { if (e.target.value) { s.open[d] = e.target.value; changed(); } });
+    $id("c" + d).addEventListener("change", e => { if (e.target.value) { s.close[d] = e.target.value; changed(); } });
+  }
+}
+
+function panel(rows, key, thr, title, unit, y0) {
+  const xl = 30, xr = 640, gw = (xr - xl) / 7, bw = 28, ph = 120;
+  const ymax = Math.ceil(Math.max(thr * 1.25, ...rows.map(r => r[key])) * 1.1);
+  const base = y0 + 26 + ph, yv = v => base - v / ymax * ph;
+  const gx = d => xr - (d + 1) * gw, bx = r => r.part === "m" ? gx(r.d) + gw / 2 + 2 : gx(r.d) + gw / 2 - 2 - bw;
+  let s = `<text x="752" y="${y0 + 14}" text-anchor="end" font-size="14" font-weight="700" fill="var(--fg)">${esc(title)}</text>`;
+  s += `<line x1="${xl}" x2="${xr}" y1="${base}" y2="${base}" stroke="var(--line)"/>`;
+  rows.forEach(r => {
+    const x = bx(r), v = r[key], over = v >= thr;
+    s += `<rect x="${x}" y="${yv(v)}" width="${bw}" height="${base - yv(v)}" fill="${key === "load" ? "var(--orders)" : "var(--staff)"}" fill-opacity="${over ? 1 : 0.45}"><title>${DAYS[r.d]} ${r.part === "m" ? "בוקר" : "ערב"}: ${r.load} הזמנות בשעת השיא, ${r.staff} עובדים במשמרת → ${r.pos} מנהלים (היום בפועל: ${r.mgrToday})</title></rect>`;
+    s += `<text x="${x + bw / 2}" y="${yv(v) - 4}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--fg)">${v}</text>`;
+    s += `<text x="${x + bw / 2}" y="${base + 14}" text-anchor="middle" font-size="10" fill="var(--muted)">${r.part === "m" ? "בוקר" : "ערב"}</text>`;
+  });
+  s += `<line x1="${xl}" x2="${xr}" y1="${yv(thr)}" y2="${yv(thr)}" stroke="var(--ref)" stroke-dasharray="6 4" stroke-width="1.6"/><text x="${xr + 6}" y="${yv(thr) + 4}" font-size="11" fill="var(--muted)">${thr} ${unit}</text>`;
+  return {svg: s, h: 26 + ph + 22, base};
+}
+
+function renderDecision() {
+  const r = DATA.rule;
+  const p1 = panel(cur.dec, "load", r.orders, "הזמנות בשעת השיא (ישיבה + משלוחים + TA)", "הזמנות", 6);
+  const p2 = panel(cur.dec, "staff", r.staff, "עובדים במשמרת בו-זמנית (בלי מנהלים)", "עובדים", p1.h + 16);
+  const y = p1.h + 16 + p2.h + 6, gw = 610 / 7, gx = d => 640 - (d + 1) * gw;
+  let s = p1.svg + p2.svg;
+  cur.dec.forEach(rw => {
+    const x = rw.part === "m" ? gx(rw.d) + gw / 2 + 2 : gx(rw.d) + gw / 2 - 30;
+    s += `<rect x="${x + 2}" y="${y}" width="24" height="18" rx="9" fill="${rw.pos === 2 ? "var(--two)" : "var(--ok)"}"/><text x="${x + 14}" y="${y + 13}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--surface)">${rw.pos}</text>`;
+  });
+  s += `<text x="752" y="${y + 13}" text-anchor="end" font-size="12" font-weight="700" fill="var(--fg)">מנהלים בהצעה</text>`;
+  DAYS.forEach((n, d) => { s += `<text x="${gx(d) + gw / 2}" y="${y + 38}" text-anchor="middle" font-size="13" font-weight="500" fill="var(--fg)">יום ${n}</text>`; });
+  $id("decision").innerHTML = `<svg viewBox="0 0 760 ${y + 48}" role="img" aria-label="משמרות מול הסף למנהל שני, ${esc(cur.name)}">${s}</svg>`;
+}
+
+function renderDays() {
+  $id("days").innerHTML = DAYS.map((n, d) => `<button type="button" data-d="${d}" aria-pressed="${d === day}">יום ${n}</button>`).join("");
+  root.querySelectorAll("#days button").forEach(b => b.addEventListener("click", () => { day = +b.dataset.d; renderDays(); renderHalf(); }));
+}
+
+function renderHalf() {
+  const rows = cur.half.filter(r => r.d === day).sort((a, b) => a.h - b.h);
+  const all = cur.half;
+  const ymax = Math.ceil(Math.max(...all.map(r => r.s + r.t)) * 1.12);
+  const smax = Math.max(4, Math.ceil(Math.max(...all.map(r => r.mt))));
+  const xl = 60, xr = 740, slot = (xr - xl) / rows.length, h0 = rows[0].h, X = h => xl + (h - h0) * 2 * slot;
+  const top = 30, ph = 220, base = top + ph, bh = v => v / ymax * ph, ys = v => base - v / smax * ph;
+  const totS = rows.reduce((a, r) => a + r.s, 0), totT = rows.reduce((a, r) => a + r.t, 0);
+  $id("halfSub").innerHTML = `ממוצע הזמנות בכל חצי שעה. ביום ${DAYS[day]}: <b style="color:var(--seat)">${Math.round(totS)} שולחנות</b> ו-<b style="color:var(--deliv)">${Math.round(totT)} משלוחים + TA</b> ביום. מתחת לציר: כמה עובדים במשמרת. הקו השחור = כמה מנהלים בהצעה בכל רגע (מגיע לפני הפתיחה, נשאר אחרי הסגירה, שניים בזמן החפיפה בהחלפה, ומנהל נוסף בשעות השיא של משמרות עמוסות), הקו הכתום המקווקו = כמה מנהלים יש היום בממוצע.`;
+  let s = "";
+  for (let g = 0; g <= ymax; g += Math.max(1, Math.round(ymax / 4))) {
+    s += `<line x1="${xl}" x2="${xr}" y1="${base - bh(g)}" y2="${base - bh(g)}" stroke="var(--line)"/><text x="${xl - 6}" y="${base - bh(g) + 4}" text-anchor="end" font-size="10" fill="var(--muted)">${g}</text>`;
+  }
+  rows.forEach(r => {
+    const x = X(r.h) + 1, w = slot - 2;
+    s += `<rect x="${x}" y="${base - bh(r.s)}" width="${w}" height="${bh(r.s)}" fill="var(--seat)"><title>${r.l}: ${r.s.toFixed(1)} שולחנות</title></rect>`;
+    s += `<rect x="${x}" y="${base - bh(r.s) - bh(r.t)}" width="${w}" height="${bh(r.t)}" fill="var(--deliv)"><title>${r.l}: ${r.t.toFixed(1)} משלוחים + TA</title></rect>`;
+    if (r.s >= 0.05) s += `<text x="${x + w / 2}" y="${base + 15}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--seat)">${r.s.toFixed(1)}</text>`;
+    if (r.t >= 0.05) s += `<text x="${x + w / 2}" y="${base + 29}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--deliv)">${r.t.toFixed(1)}</text>`;
+    if (r.f >= 0.05) s += `<text x="${x + w / 2}" y="${base + 43}" text-anchor="middle" font-size="10" font-weight="700" fill="var(--staff)">${r.f.toFixed(1)}</text>`;
+    if (r.h % 1 === 0) s += `<text x="${X(r.h)}" y="${base + 62}" text-anchor="middle" font-size="11" fill="var(--muted)">${r.l}</text>`;
+  });
+  s += `<text x="${xl - 6}" y="${base + 15}" text-anchor="end" font-size="10" font-weight="700" fill="var(--seat)">שולחנות</text><text x="${xl - 6}" y="${base + 29}" text-anchor="end" font-size="10" font-weight="700" fill="var(--deliv)">משלוחים</text><text x="${xl - 6}" y="${base + 43}" text-anchor="end" font-size="10" font-weight="700" fill="var(--staff)">עובדים</text>`;
+  const path = f => rows.map((r, i) => `${i ? "L" : "M"}${X(r.h)} ${ys(f(r))} H${X(r.h) + slot}`).join(" ");
+  s += `<path d="${path(r => r.mt)}" fill="none" stroke="var(--today)" stroke-width="2" stroke-dasharray="5 4"/>`;
+  const hEnd = rows[rows.length - 1].h + 0.5, pl = dayPlan(cur, day), nn = SET.net;
+  const segs = [];
+  if (pl) {
+    segs.push([pl.start, pl.end]);
+    if (pl.mEnd > pl.eStart) segs.push([pl.eStart, pl.mEnd]);
+    cur.dec.filter(r => r.d === day && r.pos === 2).forEach(r => segs.push(EXTRA_WIN[r.part]));
+  }
+  const at = h => segs.reduce((a, [x, y]) => a + (h >= x - 1e-9 && h < y - 1e-9 ? 1 : 0), 0);
+  const cl = h => Math.max(h0, Math.min(hEnd, h));
+  const bps = [...new Set([h0, hEnd, ...segs.flat().map(cl)])].sort((a, b) => a - b);
+  let dd = "", prev = null;
+  for (let i = 0; i < bps.length - 1; i++) {
+    const v = at((bps[i] + bps[i + 1]) / 2);
+    dd += `${i ? "L" : "M"}${X(bps[i])} ${ys(v)} H${X(bps[i + 1])} `;
+    if (v > 0 && v !== prev && X(bps[i + 1]) - X(bps[i]) > 60) { s += `<text x="${X(bps[i]) + 4}" y="${ys(v) - 6}" font-size="12" font-weight="700" fill="var(--mgr)">${v === 1 ? "מנהל" : v + " מנהלים"}</text>`; prev = v; }
+  }
+  s += `<path d="${dd}" fill="none" stroke="var(--mgr)" stroke-width="3"/>`;
+  for (let g = 1; g <= smax; g++) s += `<line x1="${xr}" x2="${xr + 4}" y1="${ys(g)}" y2="${ys(g)}" stroke="var(--mgr)"/><text x="${xr + 6}" y="${ys(g) + 4}" font-size="11" font-weight="700" fill="var(--mgr)">${g}</text>`;  if (pl) [[pl.open, "פתיחה"], [pl.close, "סגירה"]].forEach(([h, lb]) => {
+    if (h >= h0 && h <= hEnd) s += `<line x1="${X(h)}" x2="${X(h)}" y1="${top}" y2="${base}" stroke="var(--ref)" stroke-dasharray="2 3"/><text x="${X(h)}" y="${top - 8}" text-anchor="middle" font-size="11" fill="var(--muted)">${lb} ${fmt(h)}</text>`;
+  });
+  $id("half").innerHTML = `<svg viewBox="0 0 760 ${base + 72}" role="img" aria-label="הזמנות לפי חצי שעה מול מנהלים, ${esc(cur.name)}, יום ${DAYS[day]}">${s}</svg>`;
+}
+
+function renderNetwork() {
+  const rows = DATA.branches.map(b => {
+    const c = calc(b), diff = r2(c.total - b.today.mgr);
+    return `<tr class="pick${cur && b.slug === cur.slug ? " sel" : ""}" tabindex="0" data-slug="${b.slug}"><td class="name">${esc(b.name)}</td><td>${b.today.mgr}</td><td>${h1(c.openH)}</td><td>${c.extras || "—"}</td><td>${h1(c.shiftMgr)}</td><td>${h1(c.bmTotal)}</td><td><b>${h1(c.total)}</b></td><td class="${diff < 0 ? "down" : "up"}">${signed(h1(diff))}</td></tr>`;
+  }).join("");
+  const S = f => r2(DATA.branches.reduce((s, b) => s + f(calc(b), b), 0));
+  const tt = S((c, b) => b.today.mgr), tp = S(c => c.total);
+  $id("network").innerHTML = `<table><thead><tr><th style="text-align:right">סניף</th><th>שעות היום</th><th>שעות פעילות בשבוע</th><th>משמרות עם מנהל נוסף</th><th>מנהלי משמרת</th><th>מנהל סניף</th><th>הצעה: סה״כ</th><th>שינוי</th></tr></thead><tbody>${rows}` +
+    `<tr><td class="name">סה״כ רשת</td><td><b>${tt}</b></td><td><b>${h1(S(c => c.openH))}</b></td><td><b>${S(c => c.extras)}</b></td><td><b>${h1(S(c => c.shiftMgr))}</b></td><td><b>${h1(S(c => c.bmTotal))}</b></td><td><b>${h1(tp)}</b></td><td class="${tp - tt < 0 ? "down" : "up"}"><b>${signed(h1(r2(tp - tt)))}</b></td></tr></tbody></table>`;
+  root.querySelectorAll("#network tr.pick").forEach(tr => {
+    const go = () => { window.__go(tr.dataset.slug); $id("picker").scrollIntoView({behavior: "smooth"}); };
+    tr.addEventListener("click", go); tr.addEventListener("keydown", e => { if (e.key === "Enter") go(); });
+  });
+}
+
+store.load();
+renderNetSet();
+$id("expBtn").addEventListener("click", () => {
+  const box = $id("expBox"); box.hidden = !box.hidden;
+  if (!box.hidden) { const ta = $id("expTxt"); ta.value = JSON.stringify(SET); ta.focus(); ta.select(); }
+});
+$id("impBtn").addEventListener("click", () => {
+  try { SET = merge(defaults(), JSON.parse($id("expTxt").value)); $id("impMsg").textContent = "ההגדרות הוחלו."; changed(); }
+  catch (e) { $id("impMsg").textContent = "הטקסט לא תקין."; }
+});
+$id("resetBtn").addEventListener("click", () => { SET = defaults(); changed(); });
+$id("saveFileBtn").addEventListener("click", saveFile);
+showSaved(false);
+startShared();
+$id("tOrd").textContent = DATA.rule.orders;
+$id("tStaff").textContent = DATA.rule.staff;
+renderBottom();
+$id("picker").innerHTML = DATA.branches.map(b => `<button type="button" data-slug="${b.slug}" aria-pressed="false">${esc(b.name)}</button>`).join("");
+root.querySelectorAll("#picker button").forEach(b => b.addEventListener("click", () => { window.__go(b.dataset.slug); }));
+window.__pages["mgr"] = { pick: s => pick(s) };
+});
+</script>
+<script>
+(() => {
+  const SB_URL = "https://ztaaeokxkmuvfputgpbf.supabase.co", SB_KEY = "sb_publishable_fvliMs-wFWGVOPyWy1LAPQ_B3xfyqg_";
+  const PW_KEY = "hoursBudgetEditPw";
+  const form = document.getElementById("gateForm"), pw = document.getElementById("gatePw"), btn = document.getElementById("gateBtn"), err = document.getElementById("gateErr");
+  const saved = () => { try { return localStorage.getItem(PW_KEY); } catch (e) { return null; } };
+  const keep = p => { window.__PW = p; try { p ? localStorage.setItem(PW_KEY, p) : localStorage.removeItem(PW_KEY); } catch (e) {} };
+  let started = false;
+  function start(res) {
+    if (started) return; started = true;
+    window.__DATA.host = res.host; window.__DATA.mgr = res.mgr;
+    if (res.settings) window.__DATA.mgr.settings = res.settings;   // shared settings win over the defaults
+    document.body.classList.add("in");
+    window.__boot.forEach(f => f());
+    const [r, s] = location.hash.slice(1).split("/");
+    window.__go(s || "kfar-yona");
+    setRole(r === "mgr" ? "mgr" : "host");
+  }
+  async function login(p, quiet) {
+    btn.disabled = true; err.textContent = quiet ? "" : "בודק…";
+    try {
+      const r = await fetch(SB_URL + "/rest/v1/rpc/hours_budget_load", {method: "POST", headers: {apikey: SB_KEY, "Content-Type": "application/json"}, body: JSON.stringify({p_password: p})});
+      const body = await r.json().catch(() => ({}));
+      if (r.ok && body && body.host && body.mgr) { keep(p); start(body); return; }
+      if (body && body.code === "28P01") { keep(null); err.textContent = quiet ? "" : "סיסמה שגויה."; }
+      else err.textContent = "לא מצליח לטעון את הנתונים כרגע. נסו שוב בעוד רגע.";
+    } catch (e) { err.textContent = "אין חיבור לשרת. בדקו את האינטרנט ונסו שוב."; }
+    btn.disabled = false; pw.focus();
+  }
+  form.addEventListener("submit", e => { e.preventDefault(); if (pw.value) login(pw.value.trim()); });
+  document.getElementById("logoutBtn").addEventListener("click", () => { keep(null); try { localStorage.removeItem("mgr2"); } catch (e) {} location.reload(); });
+  const p = saved();
+  if (p) login(p, true); else pw.focus();
+})();
+</script>
