@@ -305,7 +305,7 @@ body.in #gate { display: none; }
     <h2>איך לקרוא את הדף</h2>
     <div class="gloss">
       <div><h3>מנהלי משמרת: כל שעות הפעילות</h3><p>מנהל משמרת מגיע <b><span id="gBefore"></span> דקות לפני הפתיחה</b> ונשאר אחרי הסגירה (<b>שעה</b>; ביהוד ובכפר סבא <b>45 דקות</b>). שני מנהלי משמרת ביום, <b>מאוזנים</b>: היום מתחלק שווה בין משמרת הבוקר לערב, עם <b><span id="gOv"></span> דקות חפיפה</b> ביניהן, ו<b>עד 8 שעות</b> למשמרת. יום שבו משמרת יוצאת ארוכה מ-8 שעות מסומן בטבלה. שעות הפתיחה והסגירה מוזנות לכל יום בכל סניף.</p></div>
-      <div><h3><span class="sw" style="background:var(--two)"></span>מנהל נוסף לפי העומס</h3><p>מעל המינימום: מנהל נוסף ל-<b>5 שעות</b> בשעות השיא (12:30–17:30 בבוקר או 18:30–23:30 בערב) כשהמשמרת עמוסה: <b><span id="tOrd"></span> הזמנות ומעלה</b> בשעת השיא, או <b><span id="tStaff"></span> עובדים ומעלה</b> במשמרת בו-זמנית. נקבע לפי הנתונים, לא לפי בחירה.</p></div>
+      <div><h3><span class="sw" style="background:var(--two)"></span>מנהל נוסף לפי העומס</h3><p>מעל המינימום: מנהל נוסף ל-<b>5 שעות</b> בשעות השיא (12:30–17:30 בבוקר או 18:30–23:30 בערב) כשהמשמרת עמוסה: <b><span id="tOrd"></span> הזמנות ומעלה</b> בשעת השיא. נקבע לפי הנתונים, לא לפי בחירה.</p></div>
       <div><h3>ניקיון</h3><p>תוספת שבועית קבועה למנהלי המשמרת למשימות ניקיון. ברירת מחדל: <b>שעתיים בשבוע</b> לכל סניף.</p></div>
       <div><h3>מנהל סניף: בנפרד</h3><p>שעות <b>בתוך הסידור</b> (משמרות שהוא מנהל במקום מנהל משמרת) ושעות <b>מחוץ לסידור</b> (הזמנות, סידורים, גיוס, פגישות). השעות שלו בתוך הסידור יורדות משעות מנהלי המשמרת.</p></div>
     </div>
@@ -330,8 +330,8 @@ body.in #gate { display: none; }
   <section class="card" id="branch"></section>
 
   <section class="card">
-    <h2>מתי שני מנהלים: כל משמרת מול הסף</h2>
-    <p class="sub">כל עמודה = משמרת. למעלה: הזמנות בשעת השיא. למטה: כמה עובדים יש במשמרת בו-זמנית (בלי המנהל). עמודה שעוברת אחד מהקווים מקבלת מנהל נוסף ל-5 שעות השיא. בכל יום: עמודה ימנית = בוקר, שמאלית = ערב.</p>
+    <h2>מתי שני מנהלים: הזמנות בשיא מול הסף</h2>
+    <p class="sub">כל עמודה = משמרת: כמה הזמנות יש בשעת השיא. עמודה שמגיעה לקו מקבלת מנהל נוסף ל-5 שעות השיא. בכל יום: עמודה ימנית = בוקר, שמאלית = ערב.</p>
     <div class="howto"><span><span class="pill one">1</span> מנהל משמרת אחד (המינימום)</span><span><span class="pill two">2</span> עוד מנהל לשעות השיא</span></div>
     <div class="scroll" id="decision"></div>
   </section>
@@ -838,7 +838,7 @@ function panel(rows, key, thr, title, unit, y0) {
   s += `<line x1="${xl}" x2="${xr}" y1="${base}" y2="${base}" stroke="var(--line)"/>`;
   rows.forEach(r => {
     const x = bx(r), v = r[key], over = v >= thr;
-    s += `<rect x="${x}" y="${yv(v)}" width="${bw}" height="${base - yv(v)}" fill="${key === "load" ? "var(--orders)" : "var(--staff)"}" fill-opacity="${over ? 1 : 0.45}"><title>${DAYS[r.d]} ${r.part === "m" ? "בוקר" : "ערב"}: ${r.load} הזמנות בשעת השיא, ${r.staff} עובדים במשמרת → ${r.pos} מנהלים (היום בפועל: ${r.mgrToday})</title></rect>`;
+    s += `<rect x="${x}" y="${yv(v)}" width="${bw}" height="${base - yv(v)}" fill="${key === "load" ? "var(--orders)" : "var(--staff)"}" fill-opacity="${over ? 1 : 0.45}"><title>${DAYS[r.d]} ${r.part === "m" ? "בוקר" : "ערב"}: ${r.load} הזמנות בשעת השיא → ${r.pos} מנהלים (היום בפועל: ${r.mgrToday})</title></rect>`;
     s += `<text x="${x + bw / 2}" y="${yv(v) - 4}" text-anchor="middle" font-size="11" font-weight="700" fill="var(--fg)">${v}</text>`;
     s += `<text x="${x + bw / 2}" y="${base + 14}" text-anchor="middle" font-size="10" fill="var(--muted)">${r.part === "m" ? "בוקר" : "ערב"}</text>`;
   });
@@ -849,9 +849,8 @@ function panel(rows, key, thr, title, unit, y0) {
 function renderDecision() {
   const r = DATA.rule;
   const p1 = panel(cur.dec, "load", r.orders, "הזמנות בשעת השיא (ישיבה + משלוחים + TA)", "הזמנות", 6);
-  const p2 = panel(cur.dec, "staff", r.staff, "עובדים במשמרת בו-זמנית (בלי מנהלים)", "עובדים", p1.h + 16);
-  const y = p1.h + 16 + p2.h + 6, gw = 610 / 7, gx = d => 640 - (d + 1) * gw;
-  let s = p1.svg + p2.svg;
+  const y = p1.h + 6, gw = 610 / 7, gx = d => 640 - (d + 1) * gw;
+  let s = p1.svg;
   cur.dec.forEach(rw => {
     const x = rw.part === "m" ? gx(rw.d) + gw / 2 + 2 : gx(rw.d) + gw / 2 - 30;
     s += `<rect x="${x + 2}" y="${y}" width="24" height="18" rx="9" fill="${rw.pos === 2 ? "var(--two)" : "var(--ok)"}"/><text x="${x + 14}" y="${y + 13}" text-anchor="middle" font-size="12" font-weight="700" fill="var(--surface)">${rw.pos}</text>`;
@@ -944,7 +943,6 @@ $id("saveFileBtn").addEventListener("click", saveFile);
 showSaved(false);
 startShared();
 $id("tOrd").textContent = DATA.rule.orders;
-$id("tStaff").textContent = DATA.rule.staff;
 renderBottom();
 $id("picker").innerHTML = DATA.branches.map(b => `<button type="button" data-slug="${b.slug}" aria-pressed="false">${esc(b.name)}</button>`).join("");
 root.querySelectorAll("#picker button").forEach(b => b.addEventListener("click", () => { window.__go(b.dataset.slug); }));
