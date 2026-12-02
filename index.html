@@ -305,7 +305,7 @@ body.in #gate { display: none; }
     <h2>איך לקרוא את הדף</h2>
     <div class="gloss">
       <div><h3>מנהלי משמרת: כל שעות הפעילות</h3><p>מנהל משמרת מגיע <b><span id="gBefore"></span> דקות לפני הפתיחה</b> ונשאר אחרי הסגירה (<b>שעה</b>; ביהוד ובכפר סבא <b>45 דקות</b>). שני מנהלי משמרת ביום, <b>מאוזנים</b>: היום מתחלק שווה בין משמרת הבוקר לערב, עם <b><span id="gOv"></span> דקות חפיפה</b> ביניהן, ו<b>עד 8 שעות</b> למשמרת. יום שבו משמרת יוצאת ארוכה מ-8 שעות מסומן בטבלה. שעות הפתיחה והסגירה מוזנות לכל יום בכל סניף.</p></div>
-      <div><h3><span class="sw" style="background:var(--two)"></span>מנהל נוסף לפי העומס</h3><p>מעל המינימום: מנהל נוסף ל-<b>5 שעות</b> בשעות השיא (12:30–17:30 בבוקר או 18:30–23:30 בערב) כשהמשמרת עמוסה: <b><span id="tOrd"></span> הזמנות ומעלה</b> בשעת השיא. נקבע לפי הנתונים, לא לפי בחירה.</p></div>
+      <div><h3><span class="sw" style="background:var(--two)"></span>מנהל נוסף לפי העומס</h3><p>מעל המינימום: מנהל נוסף ל-<b>5 שעות</b> בשעות השיא (12:30–17:30 בבוקר או 18:30–23:30 בערב) כשהמשמרת עמוסה: <b><span id="tOrd"></span> הזמנות ומעלה</b> בשעת השיא<span id="tOrdBr"></span>. נקבע לפי הנתונים, לא לפי בחירה.</p></div>
       <div><h3>ניקיון</h3><p>תוספת שבועית קבועה למנהלי המשמרת למשימות ניקיון. ברירת מחדל: <b>שעתיים בשבוע</b> לכל סניף.</p></div>
       <div><h3>מנהל סניף: בנפרד</h3><p>שעות <b>בתוך הסידור</b> (משמרות שהוא מנהל במקום מנהל משמרת) ושעות <b>מחוץ לסידור</b> (הזמנות, סידורים, גיוס, פגישות). השעות שלו בתוך הסידור יורדות משעות מנהלי המשמרת.</p></div>
     </div>
@@ -848,7 +848,7 @@ function panel(rows, key, thr, title, unit, y0) {
 
 function renderDecision() {
   const r = DATA.rule;
-  const p1 = panel(cur.dec, "load", r.orders, "הזמנות בשעת השיא (ישיבה + משלוחים + TA)", "הזמנות", 6);
+  const p1 = panel(cur.dec, "load", cur.th || r.orders, "הזמנות בשעת השיא (ישיבה + משלוחים + TA)", "הזמנות", 6);
   const y = p1.h + 6, gw = 610 / 7, gx = d => 640 - (d + 1) * gw;
   let s = p1.svg;
   cur.dec.forEach(rw => {
@@ -943,6 +943,7 @@ $id("saveFileBtn").addEventListener("click", saveFile);
 showSaved(false);
 startShared();
 $id("tOrd").textContent = DATA.rule.orders;
+{ const ex = DATA.branches.filter(b => b.th && b.th !== DATA.rule.orders); $id("tOrdBr").textContent = ex.length ? " (" + ex.map(b => "ב" + b.name + ": " + b.th + " ומעלה").join(", ") + ")" : ""; }
 renderBottom();
 $id("picker").innerHTML = DATA.branches.map(b => `<button type="button" data-slug="${b.slug}" aria-pressed="false">${esc(b.name)}</button>`).join("");
 root.querySelectorAll("#picker button").forEach(b => b.addEventListener("click", () => { window.__go(b.dataset.slug); }));
